@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RunStatus {
+  queued
+  running
+  completed
+  failed
+  failed_budget
+}
+
+model Run {
+  id        String    @id @default(cuid())
+  status    RunStatus @default(queued)
+  input     Json
+  error     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  companies Company[]
+}
+
+model Company {
+  id           String   @id @default(cuid())
+  runId        String
+  name         String
+  domain       String
+  industry     String?
+  sizeEstimate String?
+  rawDiscovery Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  run          Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  leads        Lead[]
+
+  @@unique([runId, domain])
+}
+
+model Lead {
+  id              String   @id @default(cuid())
+  companyId       String
+  qualification   String?
+  score           Float?
+  scoreBreakdown  Json?
+  accountSummary  String?
+  signals         Json?
+  targetRoles     Json?
+  outreach        Json?
+  confidenceNotes String?
+  reviewNotes     Json?
+  rankOrder       Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([score(sort: Desc)])
+}
